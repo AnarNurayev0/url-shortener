@@ -1,0 +1,1 @@
+This is the URL Shortener and CLick Analysis api written in python with fastapi framework.
