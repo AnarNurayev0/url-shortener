@@ -1,20 +1,17 @@
 from fastapi import APIRouter, status, HTTPException
-from fastapi.responses import RedirectResponse
 from schemas.link import LinkCreate, LinkRead
 from services import link_code_gen, converter
+from sqlmodel import Session, select, func
 from sqlalchemy.exc import IntegrityError
-from datetime import datetime, timezone
 from app.database import get_session
+from models import Link, Click
 from typing import Annotated
 from sqlmodel import Session
 from fastapi import Depends
-from sqlmodel import select
-from models import Link
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
 links_router = APIRouter(prefix="/links",tags=["Links"])
-redirect_router = APIRouter(tags=["Links"])
 
 MAX_ATTEMPTS = 3
 
@@ -60,25 +57,35 @@ def link_shortener(data: LinkCreate, session: SessionDep):
     raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="It was not possible to generate a unique code!")
 
 
-
-@redirect_router.get("/{code}", status_code=status.HTTP_302_FOUND)
-def link_sender(code: str, session: SessionDep):
-
-    if not code:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Code was not found!")
-
-    statement = select(Link).where(Link.code == code)
-    link = session.exec(statement).first()
+@links_router.get("/{id}/stats")
+def link_stats(session: SessionDep, id: int) -> dict[str, int]:
+    
+    link = session.get(Link, id)
 
     if not link:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link was not found!")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found!")
+    
+    total = session.exec(select(func.count(Click.id)).where(Click.link_id == id)).one()
 
-    if not link.is_active:
-        raise HTTPException(status_code=status.HTTP_410_GONE, detail="Link is not available!")
+    response = {"link_id": id, "total_clicks": total}
 
-    now = datetime.now(timezone.utc)
+    return response
 
-    if link.expires_at and now > link.expires_at:
-        raise HTTPException(status_code=status.HTTP_410_GONE, detail="Link is expired!")
 
-    return RedirectResponse(url=link.url, status_code=status.HTTP_302_FOUND)
+@links_router.get("/{id}/stats/daily")
+def link_stats(session: SessionDep, id: int) -> list[dict]:
+    
+    link = session.get(Link, id)
+
+    if not link:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found!")
+
+    day_col = func.date(Click.clicked_at).label("day")
+
+    statement = (select(day_col, func.count(Click.id).label("clicks")).where(Click.link_id == id).group_by(day_col).order_by(day_col))
+
+    results = session.exec(statement).all()
+    
+    data = [{"date": str(row.day), "count": row.clicks} for row in results]
+    
+    return data
