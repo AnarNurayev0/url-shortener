@@ -1,8 +1,8 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, HttpUrl
 from datetime import datetime
 
 class LinkBase(BaseModel):
-    url: str
+    url: HttpUrl
     expires_at: datetime | None = None
 
 

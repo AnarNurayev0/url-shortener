@@ -1,8 +1,8 @@
 """Link table created
 
-Revision ID: c408b6305520
+Revision ID: b56bd8138efc
 Revises: 
-Create Date: 2026-12-08 00:59:20.323560
+Create Date: 2026-12-09 01:44:52.460031
 
 """
 from typing import Sequence, Union
@@ -11,8 +11,9 @@ from alembic import op
 import sqlalchemy as sa
 import sqlmodel
 
+
 # revision identifiers, used by Alembic.
-revision: str = 'c408b6305520'
+revision: str = 'b56bd8138efc'
 down_revision: Union[str, Sequence[str], None] = None
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
