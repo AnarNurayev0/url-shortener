@@ -1,4 +1,5 @@
 from fastapi import APIRouter, status, HTTPException
+from services.redis import redis_read, redis_write
 from schemas.link import LinkCreate, LinkRead
 from services import link_code_gen, converter
 from sqlmodel import Session, select, func
@@ -8,6 +9,7 @@ from models import Link, Click
 from typing import Annotated
 from sqlmodel import Session
 from fastapi import Depends
+from sqlalchemy import case
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
@@ -87,5 +89,64 @@ def link_stats(session: SessionDep, id: int) -> list[dict]:
     results = session.exec(statement).all()
     
     data = [{"date": str(row.day), "count": row.clicks} for row in results]
+    
+    return data
+
+
+
+@links_router.get("/{id}/stats/referrers")
+def link_stats(session: SessionDep, id: int) -> list[dict]:
+    
+    link = session.get(Link, id)
+
+    if not link:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found!")
+
+    ref_col = func.coalesce(Click.referrer, "Direct").label("referrer")
+
+    ref_statement = (
+        select(ref_col, func.count(Click.id).label("clicks"))
+        .where(Click.link_id == id)
+        .group_by(ref_col)
+        .order_by(func.count(Click.id).desc())
+    )
+
+    ref_results = session.exec(ref_statement).all()
+    
+    data = [
+        {"referrer": row.referrer, "count": row.clicks} for row in ref_results
+    ]
+    
+    return data
+
+
+@links_router.get("/{id}/stats/user_agent")
+def link_stats(session: SessionDep, id: int) -> list[dict]:
+    
+    link = session.get(Link, id)
+
+    if not link:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found!")
+
+    device_col = case(
+        (Click.user_agent.is_(None), "Unknown"),
+        (Click.user_agent.ilike("%Mobile%"), "Mobile"),
+        (Click.user_agent.ilike("%Android%"), "Mobile"),
+        (Click.user_agent.ilike("%iPhone%"), "Mobile"),
+        (Click.user_agent.ilike("%iPad%"), "Tablet"),
+        (Click.user_agent.ilike("%Tablet%"), "Tablet"),
+        else_="Desktop",
+    ).label("device")
+
+    device_statement = (
+        select(device_col, func.count(Click.id).label("clicks"))
+        .where(Click.link_id == id)
+        .group_by(device_col)
+        .order_by(func.count(Click.id).desc())
+    )
+
+    device_results = session.exec(device_statement).all()
+    
+    data = [{"device": row.device, "count": row.clicks} for row in device_results]
     
     return data

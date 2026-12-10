@@ -5,5 +5,8 @@ class Settings(BaseSettings):
 
     database_url: str
     base_url: str
+    ip_hash_secret: str
+    geoip_db_path: str | None = None
+    redis_url: str
 
 settings = Settings()
