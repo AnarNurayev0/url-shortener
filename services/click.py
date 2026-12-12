@@ -1,3 +1,6 @@
+from services.request_info import hash_client_ip
+from services.geo import get_country_code
+from app.database import engine
 from sqlmodel import Session
 from models import Click
 import logging
@@ -9,15 +12,17 @@ def _cut(value: str | None, limit: int) -> str | None:
     return value[:limit] if value else None
 
 
-def record_click(session: Session, link_id: int, ip_hash: str | None, user_agent: str | None, referrer: str | None, country_code: str | None) -> None:
-    
+
+def record_click(link_id: int, client_ip: str | None, user_agent: str | None, referrer: str | None) -> None:
     try:
-        click = Click(link_id=link_id, ip_hash=_cut(ip_hash, 64), user_agent=_cut(user_agent, 512), referrer=_cut(referrer, 2048), country_code=country_code)
-
-        session.add(click)
-        session.commit()
-
+        with Session(engine) as session:
+            session.add(Click(
+                link_id=link_id,
+                ip_hash=hash_client_ip(client_ip),
+                country_code=get_country_code(client_ip),
+                user_agent=_cut(user_agent, 512),
+                referrer=_cut(referrer, 2048),
+            ))
+            session.commit()
     except Exception:
-
-        session.rollback()
         logger.exception("Click could not be recorded")

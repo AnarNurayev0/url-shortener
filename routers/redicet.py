@@ -1,12 +1,11 @@
-from services.request_info import get_client_ip, hash_client_ip
-from fastapi import APIRouter, status, HTTPException, Request
+from fastapi import APIRouter, status, HTTPException, Request, BackgroundTasks, Depends
 from services.redis import redis_read, redis_write
+from services.request_info import get_client_ip
 from fastapi.responses import RedirectResponse
-from services.geo import get_country_code
+from services.rate_limit import rate_limit
 from datetime import datetime, timezone
 from services.click import record_click
 from app.database import get_session
-from app.settings import settings
 from typing import Annotated
 from sqlmodel import Session
 from fastapi import Depends
@@ -19,8 +18,8 @@ SessionDep = Annotated[Session, Depends(get_session)]
 redirect_router = APIRouter(tags=["Links"])
 
 
-@redirect_router.get("/{code}", status_code=status.HTTP_302_FOUND)
-def link_sender(code: str, session: SessionDep, request: Request):
+@redirect_router.get("/{code}", status_code=status.HTTP_302_FOUND, dependencies=[Depends(rate_limit("link_sender", limit=100, window=60))])
+def link_sender(code: str, session: SessionDep, request: Request, background_tasks: BackgroundTasks,):
     
     if not code:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Code was not found!")
@@ -32,7 +31,6 @@ def link_sender(code: str, session: SessionDep, request: Request):
         data = json.loads(cached)
         link_id = data["id"]
         target_url = data["url"]
-        print("redis used")
     else:
         statement = select(Link).where(Link.code == code)
         link = session.exec(statement).first()
@@ -62,13 +60,12 @@ def link_sender(code: str, session: SessionDep, request: Request):
 
     client_ip = get_client_ip(request)
 
-    record_click(
-        session=session,
+    background_tasks.add_task(
+        record_click,
         link_id=link_id,
-        ip_hash=hash_client_ip(client_ip),
+        client_ip=client_ip,
         user_agent=request.headers.get("user-agent"),
         referrer=request.headers.get("referer"),
-        country_code=get_country_code(client_ip),
     )
 
     return RedirectResponse(url=target_url, status_code=status.HTTP_302_FOUND)

@@ -1,8 +1,8 @@
 from fastapi import APIRouter, status, HTTPException
-from services.redis import redis_read, redis_write
 from schemas.link import LinkCreate, LinkRead
 from services import link_code_gen, converter
 from sqlmodel import Session, select, func
+from services.rate_limit import rate_limit
 from sqlalchemy.exc import IntegrityError
 from app.database import get_session
 from models import Link, Click
@@ -18,7 +18,10 @@ links_router = APIRouter(prefix="/links",tags=["Links"])
 MAX_ATTEMPTS = 3
 
 
-@links_router.post("", status_code=status.HTTP_201_CREATED, response_model=LinkRead)
+@links_router.post("/", status_code=status.HTTP_201_CREATED, 
+                   response_model=LinkRead, 
+                   dependencies=[Depends(rate_limit("create_link", limit=10, window=60))]
+                   )
 def link_shortener(data: LinkCreate, session: SessionDep):
 
     if data.alias:
