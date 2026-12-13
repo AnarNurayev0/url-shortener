@@ -3,7 +3,6 @@ from fastapi import HTTPException, Request, status
 from services.redis import redis_client as r
 import logging
 
-
 logger = logging.getLogger(__name__)
 
 

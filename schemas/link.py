@@ -47,3 +47,4 @@ class LinkRead(LinkBase):
     code: str
     short_url: str #base url + code
     created_at: datetime
+    is_active: bool

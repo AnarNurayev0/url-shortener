@@ -17,7 +17,7 @@ def redis_read(key: str) -> None:
     except redis.RedisError:
         return None
 
-def redis_delet(keys: list[str] | str) -> None:
+def redis_delete(keys: list[str] | str) -> None:
 
     if not keys:
         return 

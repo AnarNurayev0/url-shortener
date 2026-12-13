@@ -1,9 +1,10 @@
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from fastapi import APIRouter, status, HTTPException
 from schemas.link import LinkCreate, LinkRead
 from services import link_code_gen, converter
-from sqlmodel import Session, select, func
 from services.rate_limit import rate_limit
-from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, select, func
+from services.redis import redis_delete
 from app.database import get_session
 from models import Link, Click
 from typing import Annotated
@@ -61,6 +62,38 @@ def link_shortener(data: LinkCreate, session: SessionDep):
 
     raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="It was not possible to generate a unique code!")
 
+
+
+@links_router.get("/{id}", status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(rate_limit("link_get", limit=50, window=60))])
+def link_get(session: SessionDep, id: int):
+
+    link = session.get(Link, id)
+
+    if not link:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found!")
+
+    return converter.build_linkRead(link)
+
+
+@links_router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
+def link_delete(session: SessionDep, id: int) -> None:
+
+    link = session.get(Link, id)
+
+    if not link or not link.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found")
+
+    try:
+        link.is_active = False
+        session.add(link)
+        session.commit()
+    except SQLAlchemyError:
+        session.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Link cannot be deactivated")
+
+    redis_delete(f"link_sender:{link.code}")
+
+    return 
 
 @links_router.get("/{id}/stats")
 def link_stats(session: SessionDep, id: int) -> dict[str, int]:
