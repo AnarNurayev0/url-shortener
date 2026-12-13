@@ -1,6 +1,5 @@
-from fastapi import FastAPI, APIRouter, Request
-from services import link_code_gen
-from routers import link, redicet
+from fastapi import FastAPI, APIRouter
+from routers import link, redircet
 
 app = FastAPI()
 v1_router = APIRouter()
@@ -19,5 +18,5 @@ v1_router = APIRouter()
 #     return {"ip": client_ip}
 
 v1_router.include_router(link.links_router)
-v1_router.include_router(redicet.redirect_router)
+v1_router.include_router(redircet.redirect_router)
 app.include_router(v1_router, prefix="/v1")

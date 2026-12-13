@@ -1,6 +1,5 @@
 from services.request_info import hash_client_ip
 from services.geo import get_country_code
-# from app.database import engine
 import app.database as db_module
 from sqlmodel import Session
 from models import Click

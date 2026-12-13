@@ -53,18 +53,18 @@ def test_redirect_populates_and_clears_redis_cache(client):
         "alias": "redis_test"
     }
 
-    res = client.post("/v1/links/", json=payload)
-    assert res.status_code == 201
-    data = res.json()
+    response = client.post("/v1/links/", json=payload)
+    assert response.status_code == 201
+    data = response.json()
     link_id = data["id"]
     code = data["code"]
 
-    redirect_res = client.get(f"/v1/{code}", follow_redirects=False)
-    assert redirect_res.status_code in (302, 307)
+    response2 = client.get(f"/v1/{code}", follow_redirects=False)
+    assert response2.status_code in (302, 307)
     assert redis_client.exists(f"link_sender:{code}") == 1
 
-    del_res = client.delete(f"/v1/links/{link_id}")
-    assert del_res.status_code == 204
+    response3 = client.delete(f"/v1/links/{link_id}")
+    assert response3.status_code == 204
 
     assert redis_client.exists(f"link_sender:{code}") == 0
 

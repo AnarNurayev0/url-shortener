@@ -64,7 +64,7 @@ def link_shortener(data: LinkCreate, session: SessionDep):
 
 
 
-@links_router.get("/{id}", status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(rate_limit("link_get", limit=50, window=60))])
+@links_router.get("/{id}", status_code=status.HTTP_200_OK, dependencies=[Depends(rate_limit("link_get", limit=50, window=60))])
 def link_get(session: SessionDep, id: int):
 
     link = session.get(Link, id)
@@ -111,7 +111,7 @@ def link_stats(session: SessionDep, id: int) -> dict[str, int]:
 
 
 @links_router.get("/{id}/stats/daily")
-def link_stats(session: SessionDep, id: int) -> list[dict]:
+def link_daily_stats(session: SessionDep, id: int) -> list[dict]:
     
     link = session.get(Link, id)
 
@@ -131,7 +131,7 @@ def link_stats(session: SessionDep, id: int) -> list[dict]:
 
 
 @links_router.get("/{id}/stats/referrers")
-def link_stats(session: SessionDep, id: int) -> list[dict]:
+def link_referrer_stats(session: SessionDep, id: int) -> list[dict]:
     
     link = session.get(Link, id)
 
@@ -157,7 +157,7 @@ def link_stats(session: SessionDep, id: int) -> list[dict]:
 
 
 @links_router.get("/{id}/stats/user_agent")
-def link_stats(session: SessionDep, id: int) -> list[dict]:
+def link_user_agent_stats(session: SessionDep, id: int) -> list[dict]:
     
     link = session.get(Link, id)
 
