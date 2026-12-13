@@ -163,3 +163,9 @@ Tests run against an isolated PostgreSQL test database (`url_shortener_test`) an
 ```bash
 pytest -v
 ```
+
+---
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
