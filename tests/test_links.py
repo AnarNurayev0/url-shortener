@@ -80,7 +80,7 @@ def test_get_and_delete_link(client):
 
     response2 = client.get(f"/v1/links/{link_id}")
 
-    assert response2.status_code == 202
+    assert response2.status_code == 200
     data2 = response2.json()
     assert data2["id"] == link_id
     assert data2["code"] == code

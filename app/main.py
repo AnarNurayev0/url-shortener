@@ -4,6 +4,10 @@ from routers import link, redircet
 app = FastAPI()
 v1_router = APIRouter()
 
+@app.get("/health", include_in_schema=False)
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
 # @v1_router.get("/")
 # def root() -> dict[str, str]:
 #     return {"status": "ok"}

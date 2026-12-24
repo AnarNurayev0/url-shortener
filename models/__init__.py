@@ -1,2 +1,2 @@
-from .link import Link
-from .click import Click
+from .link import Link as Link
+from .click import Click as Click

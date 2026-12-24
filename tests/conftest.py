@@ -11,8 +11,8 @@ from fastapi.testclient import TestClient
 from services.redis import redis_client
 from app.database import get_session
 import app.database as db_module
-from models.click import Click
-from models.link import Link
+# from models.click import Click
+# from models.link import Link
 from app.main import app
 
 test_engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)

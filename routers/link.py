@@ -8,7 +8,6 @@ from services.redis import redis_delete
 from app.database import get_session
 from models import Link, Click
 from typing import Annotated
-from sqlmodel import Session
 from fastapi import Depends
 from sqlalchemy import case
 
@@ -64,7 +63,7 @@ def link_shortener(data: LinkCreate, session: SessionDep):
 
 
 
-@links_router.get("/{id}", status_code=status.HTTP_202_ACCEPTED, dependencies=[Depends(rate_limit("link_get", limit=50, window=60))])
+@links_router.get("/{id}", status_code=status.HTTP_200_OK, dependencies=[Depends(rate_limit("link_get", limit=50, window=60))])
 def link_get(session: SessionDep, id: int):
 
     link = session.get(Link, id)

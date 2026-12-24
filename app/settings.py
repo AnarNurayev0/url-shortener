@@ -8,5 +8,6 @@ class Settings(BaseSettings):
     ip_hash_secret: str
     geoip_db_path: str | None = None
     redis_url: str
+    trust_proxy: bool = False
 
 settings = Settings()

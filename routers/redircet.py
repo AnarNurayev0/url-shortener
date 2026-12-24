@@ -8,10 +8,10 @@ from services.click import record_click
 from app.database import get_session
 from typing import Annotated
 from sqlmodel import Session
-from fastapi import Depends
 from sqlmodel import select
 from models import Link
 import json
+import re 
 
 SessionDep = Annotated[Session, Depends(get_session)]
 
@@ -23,6 +23,9 @@ def link_sender(code: str, session: SessionDep, request: Request, background_tas
     
     if not code:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Code was not found!")
+
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,30}", code):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link was not found!")
 
     cache_id = f"link_sender:{code}"
     cached = redis_read(cache_id)

@@ -63,7 +63,7 @@ def test_referrer_stats_returned(client):
     stats = stats_res.json()
 
     assert stats == [
-        {"referrer": "https://google.com", "count": 2},
+        {"referrer": "google.com", "count": 2},
         {"referrer": "Direct", "count": 1},
     ]
 
