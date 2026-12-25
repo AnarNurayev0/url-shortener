@@ -9,5 +9,8 @@ class Settings(BaseSettings):
     geoip_db_path: str | None = None
     redis_url: str
     trust_proxy: bool = False
+    jwt_secret_key: str
+    jwt_algorithm: str
+    jwt_expire_minutes: int
 
 settings = Settings()

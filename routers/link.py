@@ -4,6 +4,7 @@ from schemas.link import LinkCreate, LinkRead
 from services import link_code_gen, converter
 from services.rate_limit import rate_limit
 from sqlmodel import Session, select, func
+from app.security import get_current_user
 from services.redis import redis_delete
 from app.database import get_session
 from models import Link, Click
@@ -20,7 +21,7 @@ MAX_ATTEMPTS = 3
 
 @links_router.post("/", status_code=status.HTTP_201_CREATED, 
                    response_model=LinkRead, 
-                   dependencies=[Depends(rate_limit("create_link", limit=10, window=60))]
+                   dependencies=[Depends(rate_limit("create_link", limit=10, window=60)), Depends(get_current_user)]
                    )
 def link_shortener(data: LinkCreate, session: SessionDep):
 
@@ -63,7 +64,7 @@ def link_shortener(data: LinkCreate, session: SessionDep):
 
 
 
-@links_router.get("/{id}", status_code=status.HTTP_200_OK, dependencies=[Depends(rate_limit("link_get", limit=50, window=60))])
+@links_router.get("/{id}", status_code=status.HTTP_200_OK, dependencies=[Depends(rate_limit("link_get", limit=50, window=60)), Depends(get_current_user),])
 def link_get(session: SessionDep, id: int):
 
     link = session.get(Link, id)
@@ -74,7 +75,7 @@ def link_get(session: SessionDep, id: int):
     return converter.build_linkRead(link)
 
 
-@links_router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
+@links_router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(get_current_user),])
 def link_delete(session: SessionDep, id: int) -> None:
 
     link = session.get(Link, id)
@@ -94,7 +95,7 @@ def link_delete(session: SessionDep, id: int) -> None:
 
     return 
 
-@links_router.get("/{id}/stats")
+@links_router.get("/{id}/stats", dependencies=[Depends(get_current_user),])
 def link_stats(session: SessionDep, id: int) -> dict[str, int]:
     
     link = session.get(Link, id)
@@ -109,7 +110,7 @@ def link_stats(session: SessionDep, id: int) -> dict[str, int]:
     return response
 
 
-@links_router.get("/{id}/stats/daily")
+@links_router.get("/{id}/stats/daily", dependencies=[Depends(get_current_user),])
 def link_daily_stats(session: SessionDep, id: int) -> list[dict]:
     
     link = session.get(Link, id)
@@ -129,7 +130,7 @@ def link_daily_stats(session: SessionDep, id: int) -> list[dict]:
 
 
 
-@links_router.get("/{id}/stats/referrers")
+@links_router.get("/{id}/stats/referrers", dependencies=[Depends(get_current_user),])
 def link_referrer_stats(session: SessionDep, id: int) -> list[dict]:
     
     link = session.get(Link, id)
@@ -155,7 +156,7 @@ def link_referrer_stats(session: SessionDep, id: int) -> list[dict]:
     return data
 
 
-@links_router.get("/{id}/stats/user_agent")
+@links_router.get("/{id}/stats/user_agent", dependencies=[Depends(get_current_user),])
 def link_user_agent_stats(session: SessionDep, id: int) -> list[dict]:
     
     link = session.get(Link, id)

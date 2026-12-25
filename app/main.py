@@ -1,10 +1,10 @@
+from routers import link, redircet, auth
 from fastapi import FastAPI, APIRouter
-from routers import link, redircet
 
 app = FastAPI()
 v1_router = APIRouter()
 
-@app.get("/health", include_in_schema=False)
+@app.get("/health", include_in_schema=False,)
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
@@ -23,4 +23,6 @@ def health() -> dict[str, str]:
 
 v1_router.include_router(link.links_router)
 v1_router.include_router(redircet.redirect_router)
+v1_router.include_router(auth.auth_router)
+
 app.include_router(v1_router, prefix="/v1")

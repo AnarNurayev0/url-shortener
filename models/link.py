@@ -11,3 +11,4 @@ class Link(SQLModel, table=True):
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     expires_at: Optional[datetime] = None
     is_active: bool = Field(default=True)
+    user_id: int | None = Field(default=None, foreign_key="user.id")
