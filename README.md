@@ -7,16 +7,18 @@
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
 
-A high-performance URL shortening and click analytics REST API built with **FastAPI**, **SQLModel**, **PostgreSQL**, and **Redis**. Designed with cache-aside redirects, background click tracking, privacy-preserving IP hashing, and Redis-backed rate limiting.
+A high-performance URL shortening and click analytics REST API built with **FastAPI**, **SQLModel**, **PostgreSQL**, and **Redis**. Designed with JWT authentication, cache-aside redirects, background click tracking, privacy-preserving IP hashing, GeoIP country detection, and Redis-backed rate limiting.
 
 ---
 
 ## Features
 
-- **URL Shortening & Custom Aliases:** Generate unique short codes automatically or specify custom aliases with optional expiration timestamps.
+- **JWT Authentication & Security:** User registration and login using OAuth2 Bearer tokens (`PyJWT`) with Argon2 password hashing (`pwdlib`).
+- **URL Shortening & Custom Aliases:** Generate unique short codes automatically or specify custom aliases with optional expiration timestamps and strict URL validation (blocks private/loopback/reserved IPs, credentials, and self-redirects).
 - **Low-Latency Redirects (Cache-Aside):** Uses Redis caching (`link_sender:{code}`) with automatic TTL calculation based on link expiration, plus immediate cache invalidation on deletion.
 - **Asynchronous Click Analytics:** Records click metadata (`ip_hash`, `country_code`, `user_agent`, `referrer`) via FastAPI `BackgroundTasks` without blocking redirect responses.
 - **Privacy-First IP Hashing:** Hashes client IP addresses with HMAC-SHA256 before persistence instead of storing raw IPs.
+- **GeoIP Country Lookup:** Optional country-level tracking using a MaxMind/DB-IP `.mmdb` database (`geoip2`).
 - **Sliding-Window Rate Limiting:** Protects link creation, lookup, and redirect endpoints using Redis-backed rate limit dependencies (`429 Too Many Requests` with `Retry-After` headers).
 - **Soft Delete Lifecycle:** Deactivates links safely via `is_active` flags while returning `410 Gone` for deactivated or expired links.
 - **Database Migrations & CI:** Managed with Alembic migrations and verified automatically on every push via GitHub Actions (`pytest`).
@@ -26,8 +28,10 @@ A high-performance URL shortening and click analytics REST API built with **Fast
 ## Tech Stack
 
 - **Framework:** FastAPI, Uvicorn
+- **Authentication & Security:** PyJWT, `pwdlib` (Argon2)
 - **ORM & Migrations:** SQLModel, SQLAlchemy, Alembic
 - **Database & Cache:** PostgreSQL 16, Redis 7
+- **GeoIP:** `geoip2`, `maxminddb`
 - **Testing & CI:** Pytest, FastAPI `TestClient`, GitHub Actions
 - **Containerization:** Docker, Docker Compose
 
@@ -39,12 +43,13 @@ A high-performance URL shortening and click analytics REST API built with **Fast
 url-shortener/
 ├── .github/workflows/   # GitHub Actions CI pipeline
 ├── alembic/             # Database migration scripts
-├── app/                 # FastAPI app entry point, DB engine, and settings
-├── models/              # SQLModel database models (Link, Click)
-├── routers/             # API route handlers (links, redirects)
-├── schemas/             # Pydantic request/response schemas
+├── app/                 # FastAPI entry point, DB engine, security, and settings
+├── models/              # SQLModel database models (User, Link, Click)
+├── routers/             # API route handlers (auth, links, redirects)
+├── schemas/             # Pydantic request/response schemas (auth, user, link)
 ├── services/            # Business logic (Redis, rate limiter, analytics, geo, hashing)
 ├── tests/               # Pytest integration test suite
+├── .env.example
 ├── Dockerfile
 ├── docker-compose.yml
 └── requirements.txt
@@ -63,7 +68,7 @@ cd url-shortener
 
 ### 2. Configure Environment Variables
 
-Copy `.env.example` to `.env` and adjust the values if needed:
+Copy `.env.example` to `.env` and adjust the values as needed:
 
 ```bash
 cp .env.example .env
@@ -73,15 +78,19 @@ Example configuration:
 ```env
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/url_shortener
 REDIS_URL=redis://localhost:6379/0
-BASE_URL=http://localhost:8000/v1
-IP_HASH_SECRET=change-this-to-a-strong-secret-key
+BASE_URL=http://localhost:8000
+IP_HASH_SECRET=change-this-to-a-random-secret
+GEOIP_DB_PATH=data/dbip-country-lite-2026-12.mmdb
+JWT_SECRET_KEY=change-this-to-a-random-secret
+JWT_ALGORITHM=HS256
+JWT_EXPIRE_MINUTES=60
 ```
 
 ---
 
 ### Option A: Run with Docker Compose (Recommended)
 
-Start the FastAPI service, PostgreSQL, and Redis containers with a single command:
+Start the FastAPI service, PostgreSQL, and Redis containers with a single command (migrations run automatically on container startup):
 
 ```bash
 docker compose up --build
@@ -118,22 +127,50 @@ The API will be available at `http://localhost:8000`, and interactive Swagger do
 
 ## API Endpoints
 
-| Method | Endpoint | Description | Rate Limit |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/v1/links/` | Create a shortened URL (optional custom alias / expiration) | 10 req / 60s |
-| `GET` | `/v1/links/{id}` | Retrieve link metadata by ID | 50 req / 60s |
-| `DELETE` | `/v1/links/{id}` | Soft-delete a link and invalidate its Redis cache | — |
-| `GET` | `/v1/links/{id}/stats` | Get total click count for a link | — |
-| `GET` | `/v1/links/{id}/stats/daily` | Get daily click counts grouped by date | — |
-| `GET` | `/v1/links/{id}/stats/referrers` | Get click breakdown by HTTP referrer (`Direct` fallback) | — |
-| `GET` | `/v1/links/{id}/stats/user_agent` | Get click breakdown by device type (`Desktop`, `Mobile`, `Tablet`, `Unknown`) | — |
-| `GET` | `/v1/{code}` | Redirect to the target URL (`302`) and record click analytics | 100 req / 60s |
+| Method | Endpoint | Description | Auth | Rate Limit |
+| :--- | :--- | :--- | :---: | :--- |
+| `POST` | `/v1/auth/register` | Register a new user account | No | — |
+| `POST` | `/v1/auth/login` | Authenticate and obtain a JWT Bearer token | No | — |
+| `POST` | `/v1/links/` | Create a shortened URL (optional custom alias / expiration) | Yes | 10 req / 60s |
+| `GET` | `/v1/links/{id}` | Retrieve link metadata by ID | Yes | 50 req / 60s |
+| `DELETE` | `/v1/links/{id}` | Soft-delete a link and invalidate its Redis cache | Yes | — |
+| `GET` | `/v1/links/{id}/stats` | Get total click count for a link | Yes | — |
+| `GET` | `/v1/links/{id}/stats/daily` | Get daily click counts grouped by date | Yes | — |
+| `GET` | `/v1/links/{id}/stats/referrers` | Get click breakdown by HTTP referrer (`Direct` fallback) | Yes | — |
+| `GET` | `/v1/links/{id}/stats/user_agent` | Get click breakdown by device type (`Desktop`, `Mobile`, `Tablet`, `Unknown`) | Yes | — |
+| `GET` | `/v1/{code}` | Redirect to the target URL (`302`) and record click analytics | No | 100 req / 60s |
 
-### Example Request
+### Example Workflow
 
-**Create a short link:**
+**1. Register a user:**
+```bash
+curl -X POST "http://localhost:8000/v1/auth/register" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "user@example.com",
+    "password": "strongpassword123"
+  }'
+```
+
+**2. Log in to get a JWT token:**
+```bash
+curl -X POST "http://localhost:8000/v1/auth/login" \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "username=user@example.com&password=strongpassword123"
+```
+
+**Response (`200 OK`):**
+```json
+{
+  "access_token": "eyJhbGciOiJIUzI1NiIs...",
+  "token_type": "bearer"
+}
+```
+
+**3. Create a short link:**
 ```bash
 curl -X POST "http://localhost:8000/v1/links/" \
+  -H "Authorization: Bearer <YOUR_ACCESS_TOKEN>" \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://www.python.org",
@@ -149,7 +186,7 @@ curl -X POST "http://localhost:8000/v1/links/" \
   "url": "https://www.python.org",
   "short_url": "http://localhost:8000/v1/py",
   "is_active": true,
-  "created_at": "2026-12-13T15:00:00Z",
+  "created_at": "2026-12-25T15:00:00Z",
   "expires_at": null
 }
 ```
