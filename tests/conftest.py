@@ -18,6 +18,19 @@ from app.main import app
 test_engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
 db_module.engine = test_engine
 
+@pytest.fixture
+def auth_headers(client):
+    client.post(
+        "/v1/auth/register",
+        json={"email": "test@example.com", "password": "strongpassword123"},
+    )
+    login_resp = client.post(
+        "/v1/auth/login",
+        data={"username": "test@example.com", "password": "strongpassword123"},
+    )
+    token = login_resp.json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
 
 @pytest.fixture(autouse=True)
 def clean_environment():
