@@ -51,4 +51,10 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run pytest
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/url_shortener_test
+          REDIS_URL: redis://localhost:6379/15
+          JWT_SECRET_KEY: test-secret-key-for-ci
+          JWT_ALGORITHM: HS256
+          JWT_EXPIRE_MINUTES: "60"
         run: pytest -v
