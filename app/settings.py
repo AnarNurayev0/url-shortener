@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     redis_url: str
     trust_proxy: bool = False
     jwt_secret_key: str
-    jwt_algorithm: str
-    jwt_expire_minutes: int
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60
 
 settings = Settings()
