@@ -10,7 +10,7 @@ from models.user import User
 
 auth_router = APIRouter(prefix="/auth",tags=["Auth"])
 
-@auth_router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED, dependencies=[Depends(rate_limit("create_link", limit=10, window=60))])
+@auth_router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED, dependencies=[Depends(rate_limit("register", limit=10, window=60))])
 def register(payload: UserCreate, session: Session = Depends(get_session)):
     
     email = payload.email.strip().lower()
@@ -32,7 +32,7 @@ def register(payload: UserCreate, session: Session = Depends(get_session)):
     return user
 
 
-@auth_router.post("/login", response_model=Token, dependencies=[Depends(rate_limit("create_link", limit=10, window=60))])
+@auth_router.post("/login", response_model=Token, dependencies=[Depends(rate_limit("login", limit=10, window=60))])
 def login(form_data: OAuth2PasswordRequestForm = Depends(),session: Session = Depends(get_session),):
     
     email = form_data.username.strip().lower()
