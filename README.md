@@ -135,8 +135,8 @@ The API will be available at `http://localhost:8000`, and interactive Swagger do
 
 | Method | Endpoint | Description | Auth | Rate Limit |
 | :--- | :--- | :--- | :---: | :--- |
-| `POST` | `/v1/auth/register` | Register a new user account | No | — |
-| `POST` | `/v1/auth/login` | Authenticate and obtain a JWT Bearer token | No | — |
+| `POST` | `/v1/auth/register` | Register a new user account | No | 100 req / 60s |
+| `POST` | `/v1/auth/login` | Authenticate and obtain a JWT Bearer token | No | 100 req / 60s |
 | `POST` | `/v1/links/` | Create a shortened URL (optional custom alias / expiration) | Yes | 10 req / 60s |
 | `GET` | `/v1/links/{id}` | Retrieve link metadata by ID | Yes | 50 req / 60s |
 | `DELETE` | `/v1/links/{id}` | Soft-delete a link and invalidate its Redis cache | Yes | — |
