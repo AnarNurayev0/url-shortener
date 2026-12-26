@@ -13,4 +13,5 @@ def build_linkRead(link: Link) -> LinkRead:
         created_at=link.created_at,
         expires_at=link.expires_at,
         is_active=link.is_active,
+        user_id=link.user_id
     )

@@ -7,7 +7,7 @@ from sqlmodel import Session, select, func
 from app.security import get_current_user
 from services.redis import redis_delete
 from app.database import get_session
-from models import Link, Click
+from models import Link, Click, User
 from typing import Annotated
 from fastapi import Depends
 from sqlalchemy import case
@@ -21,15 +21,16 @@ MAX_ATTEMPTS = 3
 
 @links_router.post("/", status_code=status.HTTP_201_CREATED, 
                    response_model=LinkRead, 
-                   dependencies=[Depends(rate_limit("create_link", limit=10, window=60)), Depends(get_current_user)]
+                   dependencies=[Depends(rate_limit("create_link", limit=10, window=60))],
                    )
-def link_shortener(data: LinkCreate, session: SessionDep):
+def link_shortener(data: LinkCreate, session: SessionDep, current_user: User = Depends(get_current_user)):
 
     if data.alias:
         link = Link(
             url = str(data.url),
             code = data.alias,
-            expires_at = data.expires_at or None
+            expires_at = data.expires_at or None,
+            user_id = current_user.id
         )
         
         session.add(link)
@@ -48,7 +49,8 @@ def link_shortener(data: LinkCreate, session: SessionDep):
         link = Link(
             url = str(data.url),
             code = link_code_gen.generate_code(),
-            expires_at = data.expires_at or None
+            expires_at = data.expires_at or None,
+            user_id = current_user.id
         )
         session.add(link)
         try:
@@ -64,23 +66,23 @@ def link_shortener(data: LinkCreate, session: SessionDep):
 
 
 
-@links_router.get("/{id}", status_code=status.HTTP_200_OK, dependencies=[Depends(rate_limit("link_get", limit=50, window=60)), Depends(get_current_user),])
-def link_get(session: SessionDep, id: int):
+@links_router.get("/{id}", status_code=status.HTTP_200_OK, dependencies=[Depends(rate_limit("link_get", limit=50, window=60)),])
+def link_get(session: SessionDep, id: int, current_user: User = Depends(get_current_user)):
 
     link = session.get(Link, id)
 
-    if not link:
+    if not link or link.user_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found!")
 
     return converter.build_linkRead(link)
 
 
 @links_router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT, dependencies=[Depends(get_current_user),])
-def link_delete(session: SessionDep, id: int) -> None:
+def link_delete(session: SessionDep, id: int, current_user: User = Depends(get_current_user)) -> None:
 
     link = session.get(Link, id)
 
-    if not link or not link.is_active:
+    if not link or not link.is_active or link.user_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found")
 
     try:
@@ -96,11 +98,11 @@ def link_delete(session: SessionDep, id: int) -> None:
     return 
 
 @links_router.get("/{id}/stats", dependencies=[Depends(get_current_user),])
-def link_stats(session: SessionDep, id: int) -> dict[str, int]:
-    
+def link_stats(session: SessionDep, id: int, current_user: User = Depends(get_current_user)) -> dict[str, int]:
+
     link = session.get(Link, id)
 
-    if not link:
+    if not link or link.user_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found!")
     
     total = session.exec(select(func.count(Click.id)).where(Click.link_id == id)).one()
@@ -111,11 +113,11 @@ def link_stats(session: SessionDep, id: int) -> dict[str, int]:
 
 
 @links_router.get("/{id}/stats/daily", dependencies=[Depends(get_current_user),])
-def link_daily_stats(session: SessionDep, id: int) -> list[dict]:
+def link_daily_stats(session: SessionDep, id: int, current_user: User = Depends(get_current_user)) -> list[dict]:
     
     link = session.get(Link, id)
 
-    if not link:
+    if not link or link.user_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found!")
 
     day_col = func.date(Click.clicked_at).label("day")
@@ -131,11 +133,11 @@ def link_daily_stats(session: SessionDep, id: int) -> list[dict]:
 
 
 @links_router.get("/{id}/stats/referrers", dependencies=[Depends(get_current_user),])
-def link_referrer_stats(session: SessionDep, id: int) -> list[dict]:
+def link_referrer_stats(session: SessionDep, id: int, current_user: User = Depends(get_current_user)) -> list[dict]:
     
     link = session.get(Link, id)
 
-    if not link:
+    if not link or link.user_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found!")
 
     ref_col = func.coalesce(Click.referrer, "Direct").label("referrer")
@@ -157,11 +159,11 @@ def link_referrer_stats(session: SessionDep, id: int) -> list[dict]:
 
 
 @links_router.get("/{id}/stats/user_agent", dependencies=[Depends(get_current_user),])
-def link_user_agent_stats(session: SessionDep, id: int) -> list[dict]:
+def link_user_agent_stats(session: SessionDep, id: int, current_user: User = Depends(get_current_user)) -> list[dict]:
     
     link = session.get(Link, id)
 
-    if not link:
+    if not link or link.user_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Link not found!")
 
     device_col = case(
