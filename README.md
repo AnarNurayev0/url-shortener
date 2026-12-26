@@ -74,6 +74,12 @@ Copy `.env.example` to `.env` and adjust the values as needed:
 cp .env.example .env
 ```
 
+> **Note:** You can generate secure random secrets for `IP_HASH_SECRET` and `JWT_SECRET_KEY` using:
+>
+> ```bash
+> python -c "import secrets; print(secrets.token_hex(32))"
+> ```
+
 Example configuration:
 ```env
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/url_shortener
