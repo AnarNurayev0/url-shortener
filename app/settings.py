@@ -12,5 +12,6 @@ class Settings(BaseSettings):
     jwt_secret_key: str
     jwt_algorithm: str = "HS256"
     jwt_expire_minutes: int = 60
+    allow_registration: bool = True
 
 settings = Settings()

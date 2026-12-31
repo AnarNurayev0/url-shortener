@@ -1,7 +1,8 @@
 from app.settings import settings
 import redis
 
-redis_client = redis.Redis.from_url(settings.redis_url, decode_responses=True)
+options = {"ssl_cert_reqs": None} if settings.redis_url.startswith("rediss://") else {}
+redis_client = redis.Redis.from_url(settings.redis_url, decode_responses=True, **options)
 
 def redis_write(key: str, value: str, ttl: int = 3600) -> None:
 

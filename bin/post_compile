@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+mkdir -p data
+curl -fsSL "https://download.db-ip.com/free/dbip-country-lite-$(date +%Y-%m).mmdb.gz" | gunzip > data/dbip-country-lite.mmdb || echo "GeoIP download failed"

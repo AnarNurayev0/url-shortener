@@ -14,8 +14,8 @@ def test_click_recorded_and_stats_returned(client, auth_headers):
     link_id = data["id"]
 
     headers = {"User-Agent": "Mozilla/5.0", "Referer": "https://google.com"}
-    client.get(f"/v1/{code}", follow_redirects=False, headers=headers)
-    client.get(f"/v1/{code}", follow_redirects=False, headers=headers)
+    client.get(f"/{code}", follow_redirects=False, headers=headers)
+    client.get(f"/{code}", follow_redirects=False, headers=headers)
 
     response3 = client.get(f"/v1/links/{link_id}/stats", headers=auth_headers)
     assert response3.status_code == 200
@@ -34,8 +34,8 @@ def test_daily_stats_returned(client, auth_headers):
     code = data["code"]
     link_id = data["id"]
 
-    client.get(f"/v1/{code}", follow_redirects=False)
-    client.get(f"/v1/{code}", follow_redirects=False)
+    client.get(f"/{code}", follow_redirects=False)
+    client.get(f"/{code}", follow_redirects=False)
 
     stats_res = client.get(f"/v1/links/{link_id}/stats/daily", headers=auth_headers)
     assert stats_res.status_code == 200
@@ -54,9 +54,9 @@ def test_referrer_stats_returned(client, auth_headers):
     code = data["code"]
     link_id = data["id"]
 
-    client.get(f"/v1/{code}", follow_redirects=False, headers={"Referer": "https://google.com"})
-    client.get(f"/v1/{code}", follow_redirects=False, headers={"Referer": "https://google.com"})
-    client.get(f"/v1/{code}", follow_redirects=False)
+    client.get(f"/{code}", follow_redirects=False, headers={"Referer": "https://google.com"})
+    client.get(f"/{code}", follow_redirects=False, headers={"Referer": "https://google.com"})
+    client.get(f"/{code}", follow_redirects=False)
 
     stats_res = client.get(f"/v1/links/{link_id}/stats/referrers", headers=auth_headers)
     assert stats_res.status_code == 200
@@ -76,22 +76,22 @@ def test_user_agent_device_breakdown(client, auth_headers):
     link_id = data["id"]
 
     client.get(
-        f"/v1/{code}",
+        f"/{code}",
         follow_redirects=False,
         headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"},
     )
     client.get(
-        f"/v1/{code}",
+        f"/{code}",
         follow_redirects=False,
         headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64)"},
     )
     client.get(
-        f"/v1/{code}",
+        f"/{code}",
         follow_redirects=False,
         headers={"User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X)"},
     )
     client.get(
-        f"/v1/{code}",
+        f"/{code}",
         follow_redirects=False,
         headers={"User-Agent": "Mozilla/5.0 (iPad; CPU OS 16_0 like Mac OS X)"},
     )

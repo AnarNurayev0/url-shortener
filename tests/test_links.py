@@ -92,5 +92,5 @@ def test_get_and_delete_link(client, auth_headers):
     response4 = client.delete(f"/v1/links/{link_id}", headers=auth_headers)
     assert response4.status_code == 404
 
-    response5 = client.get(f"/v1/{code}", follow_redirects=False)
+    response5 = client.get(f"/{code}", follow_redirects=False)
     assert response5.status_code in (404, 410)

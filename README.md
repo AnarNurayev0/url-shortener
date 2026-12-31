@@ -13,7 +13,7 @@ A high-performance URL shortening and click analytics REST API built with **Fast
 
 ## Features
 
-- **JWT Authentication & Security:** User registration and login using OAuth2 Bearer tokens (`PyJWT`) with Argon2 password hashing (`pwdlib`).
+- **JWT Authentication & Security:** User registration (can be disabled with `ALLOW_REGISTRATION=false`) and login using OAuth2 Bearer tokens (`PyJWT`) with Argon2 password hashing (`pwdlib`).
 - **URL Shortening & Custom Aliases:** Generate unique short codes automatically or specify custom aliases with optional expiration timestamps and strict URL validation (blocks private/loopback/reserved IPs, credentials, and self-redirects).
 - **Low-Latency Redirects (Cache-Aside):** Uses Redis caching (`link_sender:{code}`) with automatic TTL calculation based on link expiration, plus immediate cache invalidation on deletion.
 - **Asynchronous Click Analytics:** Records click metadata (`ip_hash`, `country_code`, `user_agent`, `referrer`) via FastAPI `BackgroundTasks` without blocking redirect responses.
@@ -90,7 +90,12 @@ GEOIP_DB_PATH=data/dbip-country-lite-2026-12.mmdb
 JWT_SECRET_KEY=change-this-to-a-random-secret
 JWT_ALGORITHM=HS256
 JWT_EXPIRE_MINUTES=60
+ALLOW_REGISTRATION=true
+TRUST_PROXY=false
 ```
+
+- `ALLOW_REGISTRATION`: set to `false` to close new sign-ups.
+- `TRUST_PROXY`: set to `true` only behind a reverse proxy (e.g. Heroku). The client IP is then taken from the last `X-Forwarded-For` entry.
 
 ---
 
@@ -135,8 +140,8 @@ The API will be available at `http://localhost:8000`, and interactive Swagger do
 
 | Method | Endpoint | Description | Auth | Rate Limit |
 | :--- | :--- | :--- | :---: | :--- |
-| `POST` | `/v1/auth/register` | Register a new user account | No | 100 req / 60s |
-| `POST` | `/v1/auth/login` | Authenticate and obtain a JWT Bearer token | No | 100 req / 60s |
+| `POST` | `/v1/auth/register` | Register a new user account | No | 10 req / 60s |
+| `POST` | `/v1/auth/login` | Authenticate and obtain a JWT Bearer token | No | 10 req / 60s |
 | `POST` | `/v1/links/` | Create a shortened URL (optional custom alias / expiration) | Yes | 10 req / 60s |
 | `GET` | `/v1/links/{id}` | Retrieve link metadata by ID | Yes | 50 req / 60s |
 | `DELETE` | `/v1/links/{id}` | Soft-delete a link and invalidate its Redis cache | Yes | — |
@@ -144,7 +149,7 @@ The API will be available at `http://localhost:8000`, and interactive Swagger do
 | `GET` | `/v1/links/{id}/stats/daily` | Get daily click counts grouped by date | Yes | — |
 | `GET` | `/v1/links/{id}/stats/referrers` | Get click breakdown by HTTP referrer (`Direct` fallback) | Yes | — |
 | `GET` | `/v1/links/{id}/stats/user_agent` | Get click breakdown by device type (`Desktop`, `Mobile`, `Tablet`, `Unknown`) | Yes | — |
-| `GET` | `/v1/{code}` | Redirect to the target URL (`302`) and record click analytics | No | 100 req / 60s |
+| `GET` | `/{code}` | Redirect to the target URL (`302`) and record click analytics | No | 100 req / 60s |
 
 ### Example Workflow
 
@@ -190,12 +195,30 @@ curl -X POST "http://localhost:8000/v1/links/" \
   "id": 1,
   "code": "py",
   "url": "https://www.python.org",
-  "short_url": "http://localhost:8000/v1/py",
+  "short_url": "http://localhost:8000/py",
   "is_active": true,
   "created_at": "2026-12-25T15:00:00Z",
-  "expires_at": null
+  "expires_at": null,
+  "user_id": 1
 }
 ```
+
+---
+
+## Deployment (Heroku)
+
+The app runs with the `Procfile` (migrations run in the release phase). `bin/post_compile` downloads the GeoIP database during the build. PostgreSQL can be hosted externally (e.g. Supabase, session pooler URL).
+
+```bash
+heroku create <app-name>
+heroku addons:create heroku-redis:mini
+heroku config:set DATABASE_URL="<postgres-url>" BASE_URL="https://<your-domain>" \
+  JWT_SECRET_KEY="<random>" IP_HASH_SECRET="<random>" \
+  TRUST_PROXY=true GEOIP_DB_PATH=data/dbip-country-lite.mmdb
+git push heroku main
+```
+
+After creating your account, close sign-ups with `heroku config:set ALLOW_REGISTRATION=false`.
 
 ---
 
@@ -206,6 +229,12 @@ Tests run against an isolated PostgreSQL test database (`url_shortener_test`) an
 ```bash
 pytest -v
 ```
+
+---
+
+## Attribution
+
+[IP Geolocation by DB-IP](https://db-ip.com)
 
 ---
 
