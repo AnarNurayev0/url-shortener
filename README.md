@@ -7,6 +7,8 @@
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
 
+**Live:** [s-url.anarnurayev.me/docs](https://s-url.anarnurayev.me/docs)
+
 A high-performance URL shortening and click analytics REST API built with **FastAPI**, **SQLModel**, **PostgreSQL**, and **Redis**. Designed with JWT authentication, cache-aside redirects, background click tracking, privacy-preserving IP hashing, GeoIP country detection, and Redis-backed rate limiting.
 
 ---
@@ -44,13 +46,16 @@ url-shortener/
 ├── .github/workflows/   # GitHub Actions CI pipeline
 ├── alembic/             # Database migration scripts
 ├── app/                 # FastAPI entry point, DB engine, security, and settings
+├── bin/                 # Heroku build hooks (GeoIP download)
 ├── models/              # SQLModel database models (User, Link, Click)
 ├── routers/             # API route handlers (auth, links, redirects)
 ├── schemas/             # Pydantic request/response schemas (auth, user, link)
 ├── services/            # Business logic (Redis, rate limiter, analytics, geo, hashing)
 ├── tests/               # Pytest integration test suite
 ├── .env.example
+├── .python-version
 ├── Dockerfile
+├── Procfile
 ├── docker-compose.yml
 └── requirements.txt
 ```
@@ -155,7 +160,7 @@ The API will be available at `http://localhost:8000`, and interactive Swagger do
 
 **1. Register a user:**
 ```bash
-curl -X POST "http://localhost:8000/v1/auth/register" \
+curl -X POST "https://s-url.anarnurayev.me/v1/auth/register" \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -165,7 +170,7 @@ curl -X POST "http://localhost:8000/v1/auth/register" \
 
 **2. Log in to get a JWT token:**
 ```bash
-curl -X POST "http://localhost:8000/v1/auth/login" \
+curl -X POST "https://s-url.anarnurayev.me/v1/auth/login" \
   -H "Content-Type: application/x-www-form-urlencoded" \
   -d "username=user@example.com&password=strongpassword123"
 ```
@@ -180,7 +185,7 @@ curl -X POST "http://localhost:8000/v1/auth/login" \
 
 **3. Create a short link:**
 ```bash
-curl -X POST "http://localhost:8000/v1/links/" \
+curl -X POST "https://s-url.anarnurayev.me/v1/links/" \
   -H "Authorization: Bearer <YOUR_ACCESS_TOKEN>" \
   -H "Content-Type: application/json" \
   -d '{
@@ -195,7 +200,7 @@ curl -X POST "http://localhost:8000/v1/links/" \
   "id": 1,
   "code": "py",
   "url": "https://www.python.org",
-  "short_url": "http://localhost:8000/py",
+  "short_url": "https://s-url.anarnurayev.me/py",
   "is_active": true,
   "created_at": "2026-12-25T15:00:00Z",
   "expires_at": null,
@@ -212,7 +217,7 @@ The app runs with the `Procfile` (migrations run in the release phase). `bin/pos
 ```bash
 heroku create <app-name>
 heroku addons:create heroku-redis:mini
-heroku config:set DATABASE_URL="<postgres-url>" BASE_URL="https://<your-domain>" \
+heroku config:set DATABASE_URL="<postgres-url>" BASE_URL="https://s-url.anarnurayev.me" \
   JWT_SECRET_KEY="<random>" IP_HASH_SECRET="<random>" \
   TRUST_PROXY=true GEOIP_DB_PATH=data/dbip-country-lite.mmdb
 git push heroku main
