@@ -15,13 +15,13 @@ def test_redirect_active_link(client, auth_headers):
     data = response.json()
     code = data["code"]
 
-    response2 = client.get(f"/v1/{code}", follow_redirects=False)
+    response2 = client.get(f"/{code}", follow_redirects=False)
     assert response2.status_code in (302, 307)
     assert response2.headers["location"].rstrip("/") == "https://www.python.org"
 
 def test_redirect_nonexistent_code_returns_404(client):
 
-    response = client.get(f"/v1/wrongcode", follow_redirects=False)
+    response = client.get(f"/wrongcode", follow_redirects=False)
     assert response.status_code == 404 
 
 def test_redirect_expired_link_fails(client, session, auth_headers):
@@ -43,7 +43,7 @@ def test_redirect_expired_link_fails(client, session, auth_headers):
     session.add(link)
     session.commit()
 
-    response = client.get(f"/v1/{code}", follow_redirects=False)
+    response = client.get(f"/{code}", follow_redirects=False)
     assert response.status_code in (404, 410)
 
 def test_redirect_populates_and_clears_redis_cache(client, auth_headers):
@@ -59,7 +59,7 @@ def test_redirect_populates_and_clears_redis_cache(client, auth_headers):
     link_id = data["id"]
     code = data["code"]
 
-    response2 = client.get(f"/v1/{code}", follow_redirects=False)
+    response2 = client.get(f"/{code}", follow_redirects=False)
     assert response2.status_code in (302, 307)
     assert redis_client.exists(f"link_sender:{code}") == 1
 

@@ -5,6 +5,7 @@ from schemas.user import UserCreate, UserRead
 from services.rate_limit import rate_limit
 from sqlmodel import Session, select
 from app.database import get_session
+from app.settings import settings
 from schemas.auth import Token
 from models.user import User
 
@@ -12,6 +13,9 @@ auth_router = APIRouter(prefix="/auth",tags=["Auth"])
 
 @auth_router.post("/register", response_model=UserRead, status_code=status.HTTP_201_CREATED, dependencies=[Depends(rate_limit("register", limit=10, window=60))])
 def register(payload: UserCreate, session: Session = Depends(get_session)):
+
+    if not settings.allow_registration:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Registration is closed")
     
     email = payload.email.strip().lower()
 

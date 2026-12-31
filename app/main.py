@@ -22,7 +22,7 @@ def health() -> dict[str, str]:
 #     return {"ip": client_ip}
 
 v1_router.include_router(link.links_router)
-v1_router.include_router(redircet.redirect_router)
 v1_router.include_router(auth.auth_router)
 
 app.include_router(v1_router, prefix="/v1")
+app.include_router(redircet.redirect_router)
